@@ -144,7 +144,29 @@ if run and run.get("source") == source:
         if data.get("source"):
             st.link_button("Первоисточник методики", data["source"])
     else:
-        st.json(data if data else answer, expanded=False)
+        if source == "external" and st.session_state.get("mcp_last_tool") == "openfda_get_drug_label" and data.get("results"):
+            st.caption(f"Инструкций по запросу: {data.get('totalResults', '?')} · показано: {data.get('shown', len(data['results']))}")
+            for record in data["results"]:
+                meta = record.get("openfda", {})
+                brand = ", ".join(meta.get("brand_name", [])[:2]) or "Инструкция FDA"
+                generic = ", ".join(meta.get("generic_name", [])[:2])
+                st.markdown(f"**{brand}**" + (f" · {generic}" if generic else ""))
+                st.caption(f"SETID: {record.get('set_id', 'не указан')} · дата: {record.get('effective_time', 'не указана')}")
+                for section, content in record.items():
+                    if section in {"openfda", "set_id", "id", "effective_time", "version"}:
+                        continue
+                    if isinstance(content, list) and content:
+                        st.markdown(f"**{section}**")
+                        st.text_area("Текст инструкции FDA", str(content[0])[:5000], height=220, disabled=True,
+                                     key=f"fda_{record.get('set_id', 'record')}_{section}")
+                        if len(str(content[0])) > 5000:
+                            st.caption("Показаны первые 5000 символов раздела.")
+                if record.get("set_id"):
+                    st.link_button("Исходная SPL-инструкция", f"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid={record['set_id']}")
+            with st.expander("Полный ответ openFDA"):
+                st.json(data, expanded=False)
+        else:
+            st.json(data if data else answer, expanded=False)
     if source == "external":
         st.link_button("Описание набора данных FDA", "https://open.fda.gov/apis/drug/label/")
     with st.expander("Инспектор JSON-RPC · фактические пакеты", expanded=False):
