@@ -1,4 +1,4 @@
-# DrugLens: RxNorm × DailyMed
+# DrugLens: RxNorm × DailyMed + MCP
 
 **Мультиагентный веб-сервис для поиска и объяснимого сравнения официальных лекарственных инструкций США.**
 
@@ -28,6 +28,28 @@ streamlit run streamlit_app.py
 ```
 
 Откройте `http://localhost:8501`. Попробуйте `Advil` и `Motrin`. После поиска выберите конкретную дозировку / форму и саму инструкцию SPL.
+
+На Windows можно запустить одной командой из PowerShell: `./run.ps1`. На Linux/macOS: `sh ./run.sh`. Скрипт создаёт виртуальное окружение, устанавливает зависимости и запускает Streamlit.
+
+## MCP-инструменты
+
+В боковом меню Streamlit откройте страницу **MCP инструменты**. Там доступны три независимых транспорта:
+
+| Источник | Транспорт | Инструменты |
+| --- | --- | --- |
+| `mcp_lab.stdio_server` | дочерний Python-процесс, stdin/stdout | ИМТ, шкала Глазго, клиренс Cockcroft–Gault, каталог методик |
+| `mcp_lab.http_server` | отдельный локальный процесс на `127.0.0.1:8000/mcp` | ИМТ, Глазго, Cockcroft–Gault, CHA₂DS₂-VASc, кальций с поправкой на альбумин |
+| [openFDA MCP в Glama](https://glama.ai/mcp/connectors/io.github.cyanheads/openfda-mcp-server) | публичный Streamable HTTP, `https://openfda.caseyjhand.com/mcp` | поиск инструкций, нежелательных явлений, отзывов, регистрации и другие инструменты FDA |
+
+Сетевой сервер запускается веб-приложением отдельным процессом при первом обращении. Для ручного запуска: `python -m mcp_lab.http_server`. Используется Streamable HTTP, поддерживаемый заданием как вариант сетевого транспорта. У сервера один MCP-эндпоинт `/mcp`; устаревшие `/sse` и `/messages` не нужны.
+
+Клиент выполняет настоящий MCP-обмен: `initialize` → `tools/list` → `tools/call`, закрывает сессию и сохраняет фактические JSON-RPC пакеты в инспекторе. Формы строятся из `inputSchema` инструментов. Входные значения приводятся к нужным типам; пустые числовые поля получают демонстрационные значения, а выход за границы отображается предупреждением. Для внешнего сервера установлен таймаут 15 секунд, повторная попытка при сетевом сбое и кэш Streamlit на 15 минут.
+
+Примеры для защиты: `calculate_bmi` (70 кг, 170 см), `network_gcs` (4, 5, 6) и `openfda_get_drug_label` (`openfda.brand_name:Advil`, `limit=1`, `sections=drug_interactions`). После вызова раскройте **Инспектор JSON-RPC**.
+
+Файл `.cursor/mcp.json` содержит конфигурации всех трёх серверов. Для запуска stdio-сервера из Cursor рабочей директорией должен быть корень проекта, а команда `python` должна указывать на окружение с установленным пакетом `mcp`.
+
+Расчёты предназначены для учебной демонстрации. У openFDA и DailyMed могут различаться версии инструкций; отсутствие сообщения о взаимодействии не означает доказанную безопасность сочетания препаратов.
 
 ### Публикация
 
@@ -100,4 +122,3 @@ python -m compileall -q streamlit_app.py druglens
 ## Атрибуция NLM
 
 This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
-

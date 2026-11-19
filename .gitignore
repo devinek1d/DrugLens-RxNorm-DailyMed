@@ -1,8 +1,7 @@
 .venv/
+.venv_mcp/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .streamlit/secrets.toml
-.env
-.DS_Store
-
+*.log

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "druglens-stdio": {
+      "command": "python",
+      "args": ["-m", "mcp_lab.stdio_server"]
+    },
+    "druglens-network": {
+      "url": "http://127.0.0.1:8000/mcp"
+    },
+    "openfda-glama": {
+      "url": "https://openfda.caseyjhand.com/mcp"
+    }
+  }
+}
