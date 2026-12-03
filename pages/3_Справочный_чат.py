@@ -23,9 +23,10 @@ top_k = st.sidebar.slider("Показывать фрагментов", 1, 5, 5)
 with st.sidebar.expander("Каталог скиллов"):
     st.json(catalog())
 
-@st.cache_resource
 def index():
-    return build_index()
+    if "final_index" not in st.session_state:
+        st.session_state["final_index"] = build_index()
+    return st.session_state["final_index"]
 
 history = st.session_state.setdefault("final_history", [])
 question = st.chat_input("Например, сколько таблеток в упаковке DemoA?")
@@ -33,7 +34,7 @@ if question:
     st.session_state.pop("final_pending", None)
     with st.spinner("Поиск по базе"):
         try:
-            result = run(question, index(), threshold, top_k)
+            result = run(question, index, threshold, top_k)
             history.append((question, result))
             if result["pending"]:
                 st.session_state["final_pending"] = (question, threshold, top_k)
@@ -43,7 +44,7 @@ if question:
 if "final_pending" in st.session_state:
     if st.button("Разрешить поиск в DailyMed"):
         saved_question, saved_threshold, saved_top_k = st.session_state.pop("final_pending")
-        resumed = run(saved_question, index(), saved_threshold, saved_top_k, approved=True)
+        resumed = run(saved_question, index, saved_threshold, saved_top_k, approved=True, resume=history[-1][1])
         history[-1] = (saved_question, resumed)
         st.rerun()
 
