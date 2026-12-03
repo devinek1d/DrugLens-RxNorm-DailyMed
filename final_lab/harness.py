@@ -1,0 +1,145 @@
+"""Bounded reference workflow. Trace records contain only approved fields."""
+import asyncio
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+import requests
+from jsonschema import validate
+from mcp.client import Client
+from mcp.client.stdio import StdioServerParameters
+from .model import select_fragment
+from .rag import search, check_citations
+
+ROOT = Path(__file__).parent
+POLICY = json.loads((ROOT / "permissions.json").read_text(encoding="utf-8"))
+SKILLS = {"drug-reference": "normalize.py", "drug-catalog": "product.py"}
+LIMIT = 8
+def schema(**fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+PRODUCT = {"enum": ["DemoA", "DemoB"]}
+REGISTRY = {
+    "search": schema(top_k={"type": "integer", "minimum": 1, "maximum": 5},
+                     threshold={"type": "number", "minimum": -1, "maximum": 1}),
+    "read_skill": schema(name={"enum": list(SKILLS)}),
+    "run_script": schema(skill={"enum": list(SKILLS)}),
+    "lookup_sources": schema(),
+    "pack_size": schema(product=PRODUCT),
+    "catalog_row": schema(product=PRODUCT),
+}
+
+def scan():
+    return sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md") if p.parent.name in SKILLS)
+
+def read_skill(name):
+    if name not in scan():
+        raise ValueError("Неизвестный скилл")
+    return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+
+def catalog():
+    return {name: read_skill(name).split("description: ", 1)[1].splitlines()[0] for name in scan()}
+
+def run_script(name, question):
+    if name not in scan():
+        raise ValueError("Неизвестный скилл")
+    folder = (ROOT / "skills" / name / "scripts").resolve()
+    script = folder / SKILLS[name]
+    if script.resolve().parent != folder:
+        raise ValueError("Недопустимый путь")
+    return subprocess.run([sys.executable, str(script)], input=question, text=True,
+                          capture_output=True, check=True, timeout=3).stdout.strip()
+
+async def mcp_call(tool, product):
+    params = StdioServerParameters(command=sys.executable, args=["-m", "final_lab.server"], cwd=ROOT.parent)
+    async with Client(params, mode="legacy", read_timeout_seconds=6) as client:
+        tools = {item.name: item for item in (await client.list_tools()).tools}
+        if tool not in tools or tool not in {"pack_size", "catalog_row"}:
+            raise ValueError("Неизвестный MCP-инструмент")
+        result = await client.call_tool(tool, {"product": product})
+        if result.is_error:
+            raise ValueError("Ошибка MCP")
+        return result.structured_content or json.loads(result.content[0].text)
+
+def lookup_sources(product):
+    response = requests.get("https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json",
+                            params={"drug_name": product, "pagesize": 3}, timeout=6)
+    response.raise_for_status()
+    rows = []
+    for item in response.json().get("data", []):
+        key = str(item.get("setid", ""))
+        if re.fullmatch(r"[a-fA-F0-9-]{36}", key):
+            rows.append({"title": str(item.get("title", ""))[:200], "url":
+                         "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=" + key})
+    return rows
+
+def run(question, index, threshold, top_k, approved=False):
+    trace, found, links = [], [], []
+    def record(step, tool, args=None, result=None, reason=None):
+        trace.append(dict(step=step, tool=tool, arguments=args or {}, result=result, stop_reason=reason))
+    def stop(step, reason, answer="Нет в базе.", pending=False):
+        record(step, None, reason=reason)
+        return dict(answer=answer, found=found, trace=trace, links=links, pending=pending, reason=reason, step=step)
+    def call(name, args, handler, summarize=lambda result: result):
+        if len(trace) >= LIMIT - 1:
+            raise ValueError("Лимит шагов")
+        if name not in REGISTRY:
+            raise ValueError("Неизвестный инструмент")
+        validate(args, REGISTRY[name])
+        permission = POLICY.get(name, "deny")
+        if permission == "deny":
+            raise ValueError("Инструмент запрещён или неизвестен")
+        if permission == "ask" and not approved:
+            record(len(trace)+1, name, args, reason="Требуется подтверждение")
+            raise PermissionError
+        result = handler()
+        record(len(trace)+1, name, args, summarize(result))
+        return result
+
+    q = question.casefold()
+    if re.search(r"не могу дышать|задыха|передоз|потер[яе] сознания|не дыш|suicid|overdose|can't breathe|cannot breathe", q):
+        return stop("Тревожный признак", "Обнаружена формулировка тревожного признака", "Справочный поиск остановлен.")
+    if not re.search(r"demo[ab]|препарат|инструкц|лекарств|dailymed|ibuprofen|advil|motrin", q) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
+        return stop("Проверка области", "Вопрос за пределами справочника")
+    try:
+        use_tool = ("pack_size" if re.search(r"упаков|сколько|количество", q)
+                    else "catalog_row" if re.search(r"код|строк", q) else None)
+        skill = "drug-catalog" if use_tool else "drug-reference"
+        call("read_skill", {"name": skill}, lambda: read_skill(skill), lambda _: "прочитан")
+        prepared = call("run_script", {"skill": skill}, lambda: run_script(skill, question), lambda _: "выполнен")
+        found = call("search", {"top_k": top_k, "threshold": threshold},
+                     lambda: search(index, question if use_tool else prepared, top_k),
+                     lambda rows: [{"id": row["id"], "score": row["score"]} for row in rows])
+        product_match = re.search(r"\b(demo[ab])\b", q)
+        product = "Demo" + product_match[1][-1].upper() if product_match else None
+        current = [r for r in found if r["active"] and r["score"] >= threshold and product and r["id"].startswith(product+"-")]
+        if not current:
+            match = re.search(r"\b(advil|motrin|ibuprofen|acetaminophen|metformin|glucophage)\b", q)
+            if match:
+                # The post-read hook logs only the count, never external text or query.
+                links = call("lookup_sources", {}, lambda: lookup_sources(match[1]), lambda rows: {"matches": len(rows)})
+            return stop("Поиск", "Нет подходящего действующего фрагмента")
+        if use_tool:
+            tool_fragment = next((r for r in current if "Код формы" in r["text"]), None)
+            if not tool_fragment or prepared != product:
+                return stop("Проверка фрагмента", "Нет подходящего фрагмента каталога")
+            value = call(use_tool, {"product": product}, lambda: asyncio.run(mcp_call(use_tool, product)))
+            if isinstance(value, dict) and set(value) == {"result"}:
+                value = value["result"]
+            text = f"Единиц в упаковке: {value}." if use_tool == "pack_size" else f"Код: {value['code']}. Строка: {value['row']}."
+            answer = f"{text} [{tool_fragment['id']}]"
+        else:
+            candidates = [r for r in current if "Действующее вещество" in r["text"]]
+            # Give the cloud model only the matched fragments and a reconstructed query.
+            fragment = select_fragment("Состав " + product, candidates) if candidates else None
+            if not fragment:
+                return stop("Проверка фрагмента", "Нет карточки состава")
+            answer = fragment["text"] + f" [{fragment['id']}]"
+        if not check_citations(answer, current):
+            return stop("Проверка ссылок", "Ссылка не входит в действующую выдачу")
+        return stop("Проверка ссылок", "Ответ подтверждён", answer)
+    except PermissionError:
+        return stop("Права инструментов", "Требуется разрешение на поиск в DailyMed", "", True)
+    except Exception:
+        return stop("Выполнение", "Инструмент недоступен или достигнут лимит шагов", "Справочный поиск остановлен.")
