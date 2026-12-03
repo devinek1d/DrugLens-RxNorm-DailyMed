@@ -1,0 +1,8 @@
+{
+  "search": "allow",
+  "pack_size": "allow",
+  "catalog_row": "allow",
+  "lookup_sources": "ask",
+  "read_skill": "allow",
+  "run_script": "allow"
+}
