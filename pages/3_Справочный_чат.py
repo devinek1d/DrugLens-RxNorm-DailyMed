@@ -6,7 +6,7 @@ from final_lab.rag import build_index
 
 st.set_page_config(page_title="DrugLens · Справочный чат", layout="wide")
 st.title("Справочный чат DrugLens")
-st.caption("Учебные карточки DemoA и DemoB. Справочный режим.")
+st.caption("Карточки Claritin и Zyrtec из DailyMed. Справочный режим.")
 SEARCH_LEVELS = {
     "1. Очень широкий": 0.05,
     "2. Широкий": 0.10,
@@ -29,7 +29,7 @@ def index():
     return st.session_state["final_index"]
 
 history = st.session_state.setdefault("final_history", [])
-question = st.chat_input("Например, сколько таблеток в упаковке DemoA?")
+question = st.chat_input("Например, сколько таблеток в упаковке Claritin?")
 if question:
     st.session_state.pop("final_pending", None)
     with st.spinner("Поиск по базе"):
