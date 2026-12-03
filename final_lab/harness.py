@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from jsonschema import validate
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
-from .model import select_fragment
+from .model import compose_answer, exact_answer
 from .rag import add_fragments, search, check_citations
 
 ROOT = Path(__file__).parent
@@ -217,8 +217,7 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
                                  lambda rows: [{"id": row["id"], "score": row["score"]} for row in rows])
                     candidates = [row for row in found if row["active"] and row["score"] >= threshold]
                     if candidates:
-                        fragment = candidates[0]
-                        answer = f"В инструкции к {fragment['source']} указано:\n{fragment['text']} [{fragment['id']}]"
+                        answer = exact_answer(candidates[0])
                         if check_citations(answer, found):
                             return stop("Проверка ссылок", "Найден фрагмент DailyMed", answer)
             return stop("Поиск", "Нет подходящего действующего фрагмента")
@@ -234,10 +233,9 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
         else:
             candidates = [r for r in current if "Действующее вещество" in r["text"]]
             # Give the cloud model only the matched fragments and a reconstructed query.
-            fragment = select_fragment("Состав " + product, candidates) if candidates else None
-            if not fragment:
-                return stop("Проверка фрагмента", "Нет карточки состава")
-            answer = fragment["text"] + f" [{fragment['id']}]"
+            answer = compose_answer("Какое действующее вещество содержит " + product + "?", candidates) if candidates else None
+            if not answer:
+                return stop("Проверка фрагмента", "Нет подтверждённого ответа о составе")
         if not check_citations(answer, current):
             return stop("Проверка ссылок", "Ссылка не входит в действующую выдачу")
         return stop("Проверка ссылок", "Ответ подтверждён", answer)
