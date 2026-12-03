@@ -65,10 +65,10 @@ for i, (prompt, result) in enumerate(history):
                 score = f" · {item['score']:.3f}" if item["score"] is not None else ""
                 st.text(f"{item['id']} · {item['source']} · версия {item['version']} · {status}{score}")
                 if item.get("url"):
-                    st.link_button("Открыть источник фрагмента", item["url"])
+                    st.markdown(f"[Открыть источник фрагмента]({item['url']})")
                 st.text(item["text"])
         for link in result["links"]:
-            st.link_button(link["title"], link["url"])
+            st.markdown(f"[{link['title']}]({link['url']})")
         with st.expander("Трасса JSONL"):
             trace = "\n".join(json.dumps(row, ensure_ascii=False) for row in result["trace"])
             st.code(trace, language="json")
