@@ -89,7 +89,7 @@ def lookup_sources(product, age_lookup=False, tablets=False):
         version = root.find("v:versionNumber", ns)
         if version is None or not version.get("value", "").isdigit():
             continue
-        for section in root.findall(".//v:section", ns):
+        for section_index, section in enumerate(root.findall(".//v:section", ns)):
             title = section.findtext("v:title", "", ns)
             if "pediatric use" not in title.casefold() and "direction" not in title.casefold():
                 continue
@@ -104,7 +104,7 @@ def lookup_sources(product, age_lookup=False, tablets=False):
                         or not 1 <= len(excerpt) <= 500):
                     continue
                 # Preserve one source passage and its exact product and revision.
-                row["fragment"] = dict(id=f"SPL-{key}-v{version.get('value')}-{title.lower().replace(' ', '')}-{number}",
+                row["fragment"] = dict(id=f"SPL-{key}-v{version.get('value')}-s{section_index}-{number}",
                                        text=excerpt, source=row["title"], version=version.get("value"),
                                        active=True, score=None, url=row["url"])
                 return rows[:3]
