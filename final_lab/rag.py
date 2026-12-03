@@ -17,7 +17,7 @@ def build_index():
         for i, part in enumerate(doc["text"].split("\n\n"), 1):
             product = part.split()[0].rstrip(":")
             chunks.append((f"{product}-v{doc['version']}-{i}", part,
-                           {k: doc[k] for k in ("source", "version", "active")}))
+                           {k: doc[k] for k in ("source", "version", "active", "url")}))
     collection.add(ids=[c[0] for c in chunks], documents=[c[1] for c in chunks],
                    metadatas=[c[2] for c in chunks],
                    embeddings=encoder.encode([c[1] for c in chunks]).tolist())
