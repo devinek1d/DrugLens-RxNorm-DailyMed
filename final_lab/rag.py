@@ -8,16 +8,19 @@ from sentence_transformers import SentenceTransformer
 
 ROOT = Path(__file__).parent
 
+def load_documents():
+    return json.loads((ROOT / "corpus.json").read_text(encoding="utf-8"))
+
 def build_index():
     encoder = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     db = chromadb.EphemeralClient()
     collection = db.create_collection(f"druglens_{uuid4().hex}", metadata={"hnsw:space": "cosine"})
     chunks = []
-    for doc in json.loads((ROOT / "corpus.json").read_text(encoding="utf-8")):
+    for doc in load_documents():
         for i, part in enumerate(doc["text"].split("\n\n"), 1):
-            product = part.split()[0].rstrip(":")
+            product = doc["product"]
             chunks.append((f"{product}-v{doc['version']}-{i}", part,
-                           {k: doc[k] for k in ("source", "version", "active", "url")}))
+                           {**{k: doc[k] for k in ("source", "version", "active", "url")}, "product": product}))
     collection.add(ids=[c[0] for c in chunks], documents=[c[1] for c in chunks],
                    metadatas=[c[2] for c in chunks],
                    embeddings=encoder.encode([c[1] for c in chunks]).tolist())
@@ -34,9 +37,11 @@ def add_fragments(index, fragments):
                                   "fragment_id": f["id"]} for f in fragments],
                       embeddings=encoder.encode([f["text"] for f in fragments]).tolist())
 
-def search(index, question, top_k, fragment_ids=None):
+def search(index, question, top_k, fragment_ids=None, product=None):
     encoder, collection = index
     filters = {"where": {"fragment_id": {"$in": fragment_ids}}} if fragment_ids else {}
+    if product and not fragment_ids:
+        filters = {"where": {"product": product}}
     count = len(fragment_ids) if fragment_ids else collection.count()
     result = collection.query(query_embeddings=encoder.encode([question]).tolist(),
                               n_results=min(top_k, count), **filters)

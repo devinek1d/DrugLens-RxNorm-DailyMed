@@ -4,20 +4,402 @@
     "version": "10",
     "active": true,
     "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dc65f7ec-bb83-7b29-e053-2995a90a99de",
-    "text": "Claritin — таблетки. Действующее вещество: лоратадин (loratadine).\n\nClaritin: одна из маркировок упаковки указывает 10 таблеток. Код формы RxCUI 206805. Строка каталога: Claritin | loratadine | 10 mg oral tablet."
+    "text": "Claritin — таблетки. Действующее вещество: лоратадин (loratadine).\n\nClaritin: одна из маркировок упаковки указывает 10 таблеток. Код формы RxCUI 206805. Строка каталога: Claritin | loratadine | 10 mg oral tablet.",
+    "product": "Claritin",
+    "aliases": [
+      "claritin",
+      "кларитин",
+      "loratadine",
+      "лоратадин"
+    ]
   },
   {
     "source": "DailyMed · Claritin (архив редакции)",
     "version": "9",
     "active": false,
     "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=dc65f7ec-bb83-7b29-e053-2995a90a99de&version=9",
-    "text": "Claritin — архивная версия маркировки таблеток лоратадина. Действующее вещество: лоратадин (loratadine)."
+    "text": "Claritin — архивная версия маркировки таблеток лоратадина. Действующее вещество: лоратадин (loratadine).",
+    "product": "Claritin",
+    "aliases": [
+      "claritin",
+      "кларитин",
+      "loratadine",
+      "лоратадин"
+    ]
   },
   {
     "source": "DailyMed · Zyrtec Allergy",
     "version": "26",
     "active": true,
     "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b165db38-b302-4220-8627-77cb07bb078c",
-    "text": "Zyrtec — таблетки в плёночной оболочке. Действующее вещество: цетиризина гидрохлорид (cetirizine hydrochloride).\n\nZyrtec: одна из маркировок упаковки указывает 30 таблеток. Код формы RxCUI 1020026. Строка каталога: Zyrtec | cetirizine hydrochloride | 10 mg oral tablet."
+    "text": "Zyrtec — таблетки в плёночной оболочке. Действующее вещество: цетиризина гидрохлорид (cetirizine hydrochloride).\n\nZyrtec: одна из маркировок упаковки указывает 30 таблеток. Код формы RxCUI 1020026. Строка каталога: Zyrtec | cetirizine hydrochloride | 10 mg oral tablet.",
+    "product": "Zyrtec",
+    "aliases": [
+      "zyrtec",
+      "зиртек",
+      "cetirizine",
+      "цетиризин"
+    ]
+  },
+  {
+    "product": "Ibuprofen",
+    "aliases": [
+      "Ibuprofen",
+      "ибупрофен"
+    ],
+    "source": "DailyMed · IBUPROFEN TABLET",
+    "version": "9",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3c8df1e5-61bc-4e70-b6b9-8973986ad589",
+    "text": "Ibuprofen (ибупрофен) — таблетки. Действующее вещество: ibuprofen."
+  },
+  {
+    "product": "Acetaminophen",
+    "aliases": [
+      "Acetaminophen",
+      "парацетамол",
+      "ацетаминофен"
+    ],
+    "source": "DailyMed · ACETAMINOPHEN TABLET",
+    "version": "2",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=05618d62-ebec-4d30-989d-999891977e0e",
+    "text": "Acetaminophen (парацетамол) — таблетки. Действующее вещество: acetaminophen."
+  },
+  {
+    "product": "Aspirin",
+    "aliases": [
+      "Aspirin",
+      "аспирин"
+    ],
+    "source": "DailyMed · ASPIRIN TABLET",
+    "version": "4",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=11458142-4953-4f9f-bbb6-4422d085a960",
+    "text": "Aspirin (аспирин) — таблетки. Действующее вещество: aspirin."
+  },
+  {
+    "product": "Naproxen",
+    "aliases": [
+      "Naproxen",
+      "напроксен"
+    ],
+    "source": "DailyMed · NAPROXEN SODIUM TABLET, FILM COATED",
+    "version": "12",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f246ff56-23e4-4d39-9d73-7c0dd2b99fd3",
+    "text": "Naproxen (напроксен) — таблетки. Действующее вещество: naproxen sodium."
+  },
+  {
+    "product": "Amoxicillin",
+    "aliases": [
+      "Amoxicillin",
+      "амоксициллин"
+    ],
+    "source": "DailyMed · AMOXICILLIN CAPSULE AMOXICILLIN TABLET, FILM COATED AMOXICILLIN POWDER, FOR SUSPENSION",
+    "version": "27",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=13bd4214-9b7f-425b-af5f-fc1ddc678230",
+    "text": "Amoxicillin (амоксициллин) — таблетки. Действующее вещество: amoxicillin."
+  },
+  {
+    "product": "Azithromycin",
+    "aliases": [
+      "Azithromycin",
+      "азитромицин"
+    ],
+    "source": "DailyMed · AZITHROMYCIN TABLET, FILM COATED",
+    "version": "7",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a81212ef-76b6-4bd7-8706-3d2b05ee34f9",
+    "text": "Azithromycin (азитромицин) — таблетки. Действующее вещество: azithromycin dihydrate."
+  },
+  {
+    "product": "Doxycycline",
+    "aliases": [
+      "Doxycycline",
+      "доксициклин"
+    ],
+    "source": "DailyMed · DOXYCYCLINE CAPSULE",
+    "version": "4",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d9388b32-dcb8-4dff-8a35-8fccb31bd1f8",
+    "text": "Doxycycline (доксициклин) — капсулы. Действующее вещество: doxycycline."
+  },
+  {
+    "product": "Metformin",
+    "aliases": [
+      "Metformin",
+      "метформин"
+    ],
+    "source": "DailyMed · METFORMIN HYDROCHLORIDE TABLET",
+    "version": "105",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=32d6c5f4-0116-4e38-b179-e1967ae63e66",
+    "text": "Metformin (метформин) — таблетки. Действующее вещество: metformin hydrochloride."
+  },
+  {
+    "product": "Atorvastatin",
+    "aliases": [
+      "Atorvastatin",
+      "аторвастатин"
+    ],
+    "source": "DailyMed · ATORVASTATIN CALCIUM TABLET, FILM COATED",
+    "version": "16",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9786388d-ac8d-4646-9fe4-b33e8fda86b2",
+    "text": "Atorvastatin (аторвастатин) — таблетки. Действующее вещество: atorvastatin calcium trihydrate."
+  },
+  {
+    "product": "Rosuvastatin",
+    "aliases": [
+      "Rosuvastatin",
+      "розувастатин"
+    ],
+    "source": "DailyMed · ROSUVASTATIN CALCIUM TABLET, FILM COATED",
+    "version": "10",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3dd06868-6b71-4ddd-bc9c-57e1cf6656a5",
+    "text": "Rosuvastatin (розувастатин) — таблетки. Действующее вещество: rosuvastatin calcium."
+  },
+  {
+    "product": "Amlodipine",
+    "aliases": [
+      "Amlodipine",
+      "амлодипин"
+    ],
+    "source": "DailyMed · AMLODIPINE BESYLATE TABLET",
+    "version": "3",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3e0fbf93-cc64-4fa5-b586-c2020614c884",
+    "text": "Amlodipine (амлодипин) — таблетки. Действующее вещество: amlodipine besylate."
+  },
+  {
+    "product": "Lisinopril",
+    "aliases": [
+      "Lisinopril",
+      "лизиноприл"
+    ],
+    "source": "DailyMed · LISINOPRIL TABLET",
+    "version": "5",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e56f3738-3103-3ba4-e053-2a95a90aebb4",
+    "text": "Lisinopril (лизиноприл) — таблетки. Действующее вещество: lisinopril."
+  },
+  {
+    "product": "Losartan",
+    "aliases": [
+      "Losartan",
+      "лозартан"
+    ],
+    "source": "DailyMed · LOSARTAN POTASSIUM TABLET, FILM COATED",
+    "version": "12",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=df4f55f0-fb11-4f6f-a7ed-127b50f955fc",
+    "text": "Losartan (лозартан) — таблетки. Действующее вещество: losartan potassium."
+  },
+  {
+    "product": "Valsartan",
+    "aliases": [
+      "Valsartan",
+      "валсартан"
+    ],
+    "source": "DailyMed · VALSARTAN TABLET, FILM COATED",
+    "version": "4",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7ea2fdf1-4fda-47a7-8110-62fb6468c989",
+    "text": "Valsartan (валсартан) — таблетки. Действующее вещество: valsartan."
+  },
+  {
+    "product": "Famotidine",
+    "aliases": [
+      "Famotidine",
+      "фамотидин"
+    ],
+    "source": "DailyMed · FAMOTIDINE TABLET",
+    "version": "1",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9a409cce-f344-452f-8527-2dd1dbed77e4",
+    "text": "Famotidine (фамотидин) — таблетки. Действующее вещество: famotidine."
+  },
+  {
+    "product": "Fexofenadine",
+    "aliases": [
+      "Fexofenadine",
+      "фексофенадин"
+    ],
+    "source": "DailyMed · FEXOFENADINE HYDROCHLORIDE TABLET",
+    "version": "2",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=53e87aa4-9db3-9ded-e063-6294a90a319e",
+    "text": "Fexofenadine (фексофенадин) — таблетки. Действующее вещество: fexofenadine hydrochloride."
+  },
+  {
+    "product": "Levocetirizine",
+    "aliases": [
+      "Levocetirizine",
+      "левоцетиризин"
+    ],
+    "source": "DailyMed · LEVOCETIRIZINE DIHYDROCHLORIDE TABLET",
+    "version": "7",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f308352-5854-409e-8bf7-bc9958cc3c5e",
+    "text": "Levocetirizine (левоцетиризин) — таблетки. Действующее вещество: levocetirizine dihydrochloride."
+  },
+  {
+    "product": "Sertraline",
+    "aliases": [
+      "Sertraline",
+      "сертралин"
+    ],
+    "source": "DailyMed · SERTRALINE HYDROCHLORIDE TABLET, FILM COATED",
+    "version": "6",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=cac718b8-64bc-4aca-9b22-f2b00077bd41",
+    "text": "Sertraline (сертралин) — таблетки. Действующее вещество: sertraline hydrochloride."
+  },
+  {
+    "product": "Fluoxetine",
+    "aliases": [
+      "Fluoxetine",
+      "флуоксетин"
+    ],
+    "source": "DailyMed · FLUOXETINE TABLET, FILM COATED",
+    "version": "3",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a9ed97dd-8041-4a02-889c-dcb8b2805f36",
+    "text": "Fluoxetine (флуоксетин) — таблетки. Действующее вещество: fluoxetine hydrochloride."
+  },
+  {
+    "product": "Gabapentin",
+    "aliases": [
+      "Gabapentin",
+      "габапентин"
+    ],
+    "source": "DailyMed · GABAPENTIN CAPSULE",
+    "version": "6",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ec1c621b-db2a-1567-e053-2995a90a8695",
+    "text": "Gabapentin (габапентин) — капсулы. Действующее вещество: gabapentin."
+  },
+  {
+    "product": "Pregabalin",
+    "aliases": [
+      "Pregabalin",
+      "прегабалин"
+    ],
+    "source": "DailyMed · PREGABALIN CAPSULE",
+    "version": "5",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=11034861-eef2-4996-8082-afc3c1769171",
+    "text": "Pregabalin (прегабалин) — капсулы. Действующее вещество: pregabalin."
+  },
+  {
+    "product": "Furosemide",
+    "aliases": [
+      "Furosemide",
+      "фуросемид"
+    ],
+    "source": "DailyMed · FUROSEMIDE (FUROSEMIDE) TABLET",
+    "version": "1",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=12719d48-49b8-422d-a7ae-9e3a29adbb50",
+    "text": "Furosemide (фуросемид) — таблетки. Действующее вещество: furosemide."
+  },
+  {
+    "product": "Hydrochlorothiazide",
+    "aliases": [
+      "Hydrochlorothiazide",
+      "гидрохлоротиазид"
+    ],
+    "source": "DailyMed · HYDROCHLOROTHIAZIDE TABLET",
+    "version": "5",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f795db5e-d5ef-4a20-e053-6394a90a7fda",
+    "text": "Hydrochlorothiazide (гидрохлоротиазид) — таблетки. Действующее вещество: hydrochlorothiazide."
+  },
+  {
+    "product": "Montelukast",
+    "aliases": [
+      "Montelukast",
+      "монтелукаст"
+    ],
+    "source": "DailyMed · MONTELUKAST SODIUM TABLET, FILM COATED",
+    "version": "6",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a4dc63cf-8145-42f4-9437-93b414d2aed4",
+    "text": "Montelukast (монтелукаст) — таблетки. Действующее вещество: montelukast sodium."
+  },
+  {
+    "product": "Finasteride",
+    "aliases": [
+      "Finasteride",
+      "финастерид"
+    ],
+    "source": "DailyMed · FINASTERIDE TABLET, FILM COATED",
+    "version": "4",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=61e6cbb8-ddd2-4e07-b182-6348f216858b",
+    "text": "Finasteride (финастерид) — таблетки. Действующее вещество: finasteride."
+  },
+  {
+    "product": "Allopurinol",
+    "aliases": [
+      "Allopurinol",
+      "аллопуринол"
+    ],
+    "source": "DailyMed · ALLOPURINOL TABLET",
+    "version": "1",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1d6f87e7-3f3a-4d51-bc15-e5e3d74f34a0",
+    "text": "Allopurinol (аллопуринол) — таблетки. Действующее вещество: allopurinol."
+  },
+  {
+    "product": "Enalapril",
+    "aliases": [
+      "Enalapril",
+      "эналаприл"
+    ],
+    "source": "DailyMed · ENALAPRIL MALEATE TABLET",
+    "version": "8",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ebd2a62d-a704-4f8a-a104-749a5296502f",
+    "text": "Enalapril (эналаприл) — таблетки. Действующее вещество: enalapril maleate."
+  },
+  {
+    "product": "Warfarin",
+    "aliases": [
+      "Warfarin",
+      "варфарин"
+    ],
+    "source": "DailyMed · WARFARIN SODIUM TABLET",
+    "version": "3",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=73b8e5ab-86f8-44f8-b290-346acb81c9ae",
+    "text": "Warfarin (варфарин) — таблетки. Действующее вещество: warfarin sodium."
+  },
+  {
+    "product": "Clopidogrel",
+    "aliases": [
+      "Clopidogrel",
+      "клопидогрел"
+    ],
+    "source": "DailyMed · CLOPIDOGREL (CLOPIDOGREL BISULFATE) TABLET, FILM COATED",
+    "version": "11",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4cd07a3c-9673-4aa0-b76a-d79df2399ee1",
+    "text": "Clopidogrel (клопидогрел) — таблетки. Действующее вещество: clopidogrel bisulfate."
+  },
+  {
+    "product": "Apixaban",
+    "aliases": [
+      "Apixaban",
+      "апиксабан"
+    ],
+    "source": "DailyMed · APIXABAN TABLET, FILM COATED",
+    "version": "16",
+    "active": true,
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=19a60552-374d-4b8b-a8ce-ceae252ea5ba",
+    "text": "Apixaban (апиксабан) — таблетки. Действующее вещество: apixaban."
   }
 ]

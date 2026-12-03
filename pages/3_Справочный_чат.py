@@ -2,11 +2,15 @@
 import json
 import streamlit as st
 from final_lab.harness import catalog, run
-from final_lab.rag import build_index
+from final_lab.rag import build_index, load_documents
 
 st.set_page_config(page_title="DrugLens · Справочный чат", layout="wide")
 st.title("Справочный чат DrugLens")
-st.caption("Карточки Claritin и Zyrtec из DailyMed. Справочный режим.")
+docs = [doc for doc in load_documents() if doc["active"]]
+st.caption(f"В локальной базе {len(docs)} препаратов из DailyMed.")
+with st.sidebar.expander("Препараты в базе"):
+    for doc in sorted(docs, key=lambda item: item["product"].casefold()):
+        st.markdown(f"[{doc['product']}]({doc['url']})")
 SEARCH_LEVELS = {
     "1. Очень широкий": 0.05,
     "2. Широкий": 0.10,
@@ -29,7 +33,7 @@ def index():
     return st.session_state["final_index"]
 
 history = st.session_state.setdefault("final_history", [])
-question = st.chat_input("Например, сколько таблеток в упаковке Claritin?")
+question = st.chat_input("Например, какое действующее вещество в метформине?")
 if question:
     st.session_state.pop("final_pending", None)
     with st.spinner("Поиск по базе"):
