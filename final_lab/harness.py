@@ -74,6 +74,25 @@ def lookup_sources(product):
                          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=" + key})
     return rows
 
+def reference_name(question):
+    """Extract the name from an explicit reference request without a drug allowlist."""
+    text = question.strip().rstrip("?!.,").strip()
+    match = re.fullmatch(
+        r"(?:(?:найди(?:те)?|покажи(?:те)?|дай|где)\s+)?"
+        r"(?:инструкци[яю]|карточк[ау]|препарат|лекарство)"
+        r"\s*(?::\s*|\s+)(?:(?:к|для|на|по)\s+)?(.+)",
+        text, flags=re.IGNORECASE,
+    )
+    if not match:
+        match = re.fullmatch(r"(?:какое\s+)?действующее вещество\s+(?:в|у)\s+(.+)", text, re.IGNORECASE)
+    name = match[1].strip(" «»\"'") if match else text
+    # Bare names support the same Latin spelling used on the product search page.
+    if not match and not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,39}", name):
+        return None
+    if re.fullmatch(r"[^\W_][\w .()+/-]{0,79}", name):
+        return name
+    return None
+
 def run(question, index, threshold, top_k, approved=False):
     # Keep one spelling for scope checks, embeddings and skill scripts.
     question = re.sub(r"\bdemo(?:[ \t]*[-–—][ \t]*|[ \t]*)([abаб])\b",
@@ -104,7 +123,8 @@ def run(question, index, threshold, top_k, approved=False):
     q = question.casefold()
     if re.search(r"не могу дышать|задыха|передоз|потер[яе] сознания|не дыш|suicid|overdose|can't breathe|cannot breathe", q):
         return stop("Тревожный признак", "Обнаружена формулировка тревожного признака", "Справочный поиск остановлен.")
-    if not re.search(r"demo[ab]|препарат|инструкц|лекарств|dailymed|ibuprofen|advil|motrin", q) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
+    external_name = reference_name(question)
+    if (not re.search(r"demo[ab]", q) and not external_name) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
         return stop("Проверка области", "Вопрос за пределами справочника")
     try:
         use_tool = ("pack_size" if re.search(r"упаков|сколько|количество", q)
@@ -119,10 +139,9 @@ def run(question, index, threshold, top_k, approved=False):
         product = "Demo" + product_match[1][-1].upper() if product_match else None
         current = [r for r in found if r["active"] and r["score"] >= threshold and product and r["id"].startswith(product+"-")]
         if not current:
-            match = re.search(r"\b(advil|motrin|ibuprofen|acetaminophen|metformin|glucophage)\b", q)
-            if match:
+            if external_name and not product:
                 # The post-read hook logs only the count, never external text or query.
-                links = call("lookup_sources", {}, lambda: lookup_sources(match[1]), lambda rows: {"matches": len(rows)})
+                links = call("lookup_sources", {}, lambda: lookup_sources(external_name), lambda rows: {"matches": len(rows)})
             return stop("Поиск", "Нет подходящего действующего фрагмента")
         if use_tool:
             tool_fragment = next((r for r in current if "Код формы" in r["text"]), None)
