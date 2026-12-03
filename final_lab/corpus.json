@@ -1,20 +1,23 @@
 [
   {
-    "source": "Вымышленная карточка DemoA",
-    "version": "2",
+    "source": "DailyMed · Claritin",
+    "version": "10",
     "active": true,
-    "text": "DemoA — учебная таблетка. Действующее вещество: Альфамин.\n\nDemoA: упаковка содержит 10 таблеток. Код формы DEMO-TAB. Строка каталога: DemoA | Альфамин | таблетка."
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dc65f7ec-bb83-7b29-e053-2995a90a99de",
+    "text": "Claritin — таблетки. Действующее вещество: лоратадин (loratadine).\n\nClaritin: одна из маркировок упаковки указывает 10 таблеток. Код формы RxCUI 206805. Строка каталога: Claritin | loratadine | 10 mg oral tablet."
   },
   {
-    "source": "Вымышленная карточка DemoA",
-    "version": "1",
+    "source": "DailyMed · Claritin (архив редакции)",
+    "version": "9",
     "active": false,
-    "text": "DemoA: упаковка содержит 8 таблеток. Код формы OLD-TAB."
+    "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=dc65f7ec-bb83-7b29-e053-2995a90a99de&version=9",
+    "text": "Claritin — архивная версия маркировки таблеток лоратадина. Действующее вещество: лоратадин (loratadine)."
   },
   {
-    "source": "Вымышленная карточка DemoB",
-    "version": "1",
+    "source": "DailyMed · Zyrtec Allergy",
+    "version": "26",
     "active": true,
-    "text": "DemoB — учебная капсула. Действующее вещество: Бетамин.\n\nDemoB: упаковка содержит 20 капсул. Код формы DEMO-CAP. Строка каталога: DemoB | Бетамин | капсула."
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b165db38-b302-4220-8627-77cb07bb078c",
+    "text": "Zyrtec — таблетки в плёночной оболочке. Действующее вещество: цетиризина гидрохлорид (cetirizine hydrochloride).\n\nZyrtec: одна из маркировок упаковки указывает 30 таблеток. Код формы RxCUI 1020026. Строка каталога: Zyrtec | cetirizine hydrochloride | 10 mg oral tablet."
   }
 ]
