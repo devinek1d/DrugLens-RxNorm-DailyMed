@@ -11,12 +11,12 @@ from jsonschema import validate
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
 from .model import select_fragment
-from .rag import search, check_citations
+from .rag import add_fragments, search, check_citations
 
 ROOT = Path(__file__).parent
 POLICY = json.loads((ROOT / "permissions.json").read_text(encoding="utf-8"))
 SKILLS = {"drug-reference": "normalize.py", "drug-catalog": "product.py"}
-LIMIT = 8
+LIMIT = 10
 def schema(**fields):
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
@@ -27,6 +27,7 @@ REGISTRY = {
     "read_skill": schema(name={"enum": list(SKILLS)}),
     "run_script": schema(skill={"enum": list(SKILLS)}),
     "lookup_sources": schema(),
+    "index_sources": schema(),
     "pack_size": schema(product=PRODUCT),
     "catalog_row": schema(product=PRODUCT),
 }
@@ -63,12 +64,19 @@ async def mcp_call(tool, product):
             raise ValueError("Ошибка MCP")
         return result.structured_content or json.loads(result.content[0].text)
 
-def lookup_sources(product, age_lookup=False, tablets=False):
+def external_read_metadata(kind, count):
+    """Allow only operation metadata into the trace after reading external content."""
+    return {"kind": kind, "count": int(count)}
+
+def lookup_sources(product, age_lookup=False, tablets=False, after_read=None):
     response = requests.get("https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json",
                             params={"drug_name": product, "pagesize": 20 if age_lookup else 3}, timeout=6)
     response.raise_for_status()
     rows = []
-    for item in response.json().get("data", []):
+    records = response.json().get("data", [])
+    if after_read:
+        after_read("search", len(records))
+    for item in records:
         key = str(item.get("setid", ""))
         if re.fullmatch(r"[a-fA-F0-9-]{36}", key):
             rows.append({"title": str(item.get("title", ""))[:200], "url":
@@ -83,6 +91,8 @@ def lookup_sources(product, age_lookup=False, tablets=False):
         try:
             xml = requests.get(f"https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/{key}.xml", timeout=4)
             xml.raise_for_status()
+            if after_read:
+                after_read("spl", 1)
             root = ET.fromstring(xml.content)
         except (requests.RequestException, ET.ParseError):
             continue
@@ -100,7 +110,7 @@ def lookup_sources(product, age_lookup=False, tablets=False):
                 if node.tag.rsplit("}", 1)[-1] not in {"paragraph", "tr", "item"}:
                     continue
                 excerpt = " ".join(" ".join(node.itertext()).split())
-                if (not re.search(r"\b(?:years?|months?|children|pediatric)\b", excerpt, re.I)
+                if (not re.search(r"\b\d+(?:\.\d+)?\s*(?:years?|months?)\b", excerpt, re.I)
                         or not 1 <= len(excerpt) <= 500):
                     continue
                 # Preserve one source passage and its exact product and revision.
@@ -130,18 +140,20 @@ def reference_name(question):
         )
     name = match[1].strip(" «»\"'") if match else text
     # Bare names support the same Latin spelling used on the product search page.
-    if not match and not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,39}", name):
+    if not match and not re.fullmatch(r"Demo[AB]", name, re.I):
         return None
     if re.fullmatch(r"[^\W_][\w .()+/-]{0,79}", name):
         return {"амоксициллин": "amoxicillin", "амоксициллина": "amoxicillin"}.get(name.casefold(), name)
     return None
 
-def run(question, index, threshold, top_k, approved=False):
+def run(question, index, threshold, top_k, approved=False, resume=None):
     # Keep one spelling for scope checks, embeddings and skill scripts.
     question = re.sub(r"\bdemo(?:[ \t]*[-–—][ \t]*|[ \t]*)([abаб])\b",
                       lambda match: "Demo" + {"а": "A", "б": "B"}.get(
                           match[1].lower(), match[1].upper()), question, flags=re.IGNORECASE)
-    trace, found, links = [], [], []
+    trace, found, links = list(resume["trace"]) if resume else [], [], []
+    def get_index():
+        return index() if callable(index) else index
     def record(step, tool, args=None, result=None, reason=None):
         trace.append(dict(step=step, tool=tool, arguments=args or {}, result=result, stop_reason=reason))
     def stop(step, reason, answer="Нет в базе.", pending=False):
@@ -164,7 +176,7 @@ def run(question, index, threshold, top_k, approved=False):
         return result
 
     q = question.casefold()
-    if re.search(r"не могу дышать|задыха|передоз|потер[яе] сознания|не дыш|suicid|overdose|can't breathe|cannot breathe", q):
+    if re.search(r"не могу дышать|задыха|передоз|сильн\w* кровотеч|опух\w* горл|потер[яе] сознания|не дыш|suicid|overdose|can't breathe|cannot breathe", q):
         return stop("Тревожный признак", "Обнаружена формулировка тревожного признака", "Справочный поиск остановлен.")
     external_name = reference_name(question)
     age_lookup = bool(re.search(r"возраст", q))
@@ -175,25 +187,40 @@ def run(question, index, threshold, top_k, approved=False):
         use_tool = ("pack_size" if re.search(r"упаков|сколько|количество", q)
                     else "catalog_row" if re.search(r"код|строк", q) else None)
         skill = "drug-catalog" if use_tool else "drug-reference"
-        call("read_skill", {"name": skill}, lambda: read_skill(skill), lambda _: "прочитан")
-        prepared = call("run_script", {"skill": skill}, lambda: run_script(skill, question), lambda _: "выполнен")
-        found = call("search", {"top_k": top_k, "threshold": threshold},
-                     lambda: search(index, question if use_tool else prepared, top_k),
-                     lambda rows: [{"id": row["id"], "score": row["score"]} for row in rows])
+        if not resume:
+            call("read_skill", {"name": skill}, lambda: read_skill(skill), lambda _: "прочитан")
+            prepared = call("run_script", {"skill": skill}, lambda: run_script(skill, question), lambda _: "выполнен")
+            found = call("search", {"top_k": top_k, "threshold": threshold},
+                         lambda: search(get_index(), question if use_tool else prepared, top_k),
+                         lambda rows: [{"id": row["id"], "score": row["score"]} for row in rows])
+        else:
+            prepared = question
+            found = list(resume["found"])
         product_match = re.search(r"\b(demo[ab])\b", q)
         product = "Demo" + product_match[1][-1].upper() if product_match else None
         current = [r for r in found if r["active"] and r["score"] >= threshold and product and r["id"].startswith(product+"-")]
         found = [r for r in found if product and r["id"].startswith(product + "-")]
         if not current:
             if external_name and not product:
-                # The post-read hook logs only the count, never external text or query.
-                links = call("lookup_sources", {}, lambda: lookup_sources(external_name, age_lookup, tablets), lambda rows: {"matches": len(rows), "fragment_ids": [row["fragment"]["id"] for row in rows if "fragment" in row]})
-                found = [row["fragment"] for row in links if "fragment" in row]
-                if found:
-                    fragment = found[0]
-                    answer = f"В инструкции к {fragment['source']} указано:\n{fragment['text']} [{fragment['id']}]"
-                    if check_citations(answer, found):
-                        return stop("Проверка ссылок", "Найден фрагмент DailyMed", answer)
+                reads = []
+                links = call("lookup_sources", {}, lambda: lookup_sources(
+                    external_name, age_lookup, tablets,
+                    lambda kind, count: reads.append(external_read_metadata(kind, count))),
+                    lambda rows: {"matches": len(rows), "reads": reads})
+                fragments = [row["fragment"] for row in links if "fragment" in row]
+                if fragments:
+                    ids = [row["id"] for row in fragments]
+                    call("index_sources", {}, lambda: add_fragments(get_index(), fragments),
+                         lambda _: {"fragment_ids": ids})
+                    found = call("search", {"top_k": top_k, "threshold": threshold},
+                                 lambda: search(get_index(), question, top_k, ids),
+                                 lambda rows: [{"id": row["id"], "score": row["score"]} for row in rows])
+                    candidates = [row for row in found if row["active"] and row["score"] >= threshold]
+                    if candidates:
+                        fragment = candidates[0]
+                        answer = f"В инструкции к {fragment['source']} указано:\n{fragment['text']} [{fragment['id']}]"
+                        if check_citations(answer, found):
+                            return stop("Проверка ссылок", "Найден фрагмент DailyMed", answer)
             return stop("Поиск", "Нет подходящего действующего фрагмента")
         if use_tool:
             tool_fragment = next((r for r in current if "Код формы" in r["text"]), None)
