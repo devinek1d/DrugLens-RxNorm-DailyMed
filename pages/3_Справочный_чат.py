@@ -7,7 +7,18 @@ from final_lab.rag import build_index
 st.set_page_config(page_title="DrugLens · Справочный чат", layout="wide")
 st.title("Справочный чат DrugLens")
 st.caption("Учебные карточки DemoA и DemoB. Справочный режим.")
-threshold = st.sidebar.slider("Минимальное косинусное сходство", -1.0, 1.0, 0.15, 0.05)
+SEARCH_LEVELS = {
+    "1. Очень широкий": 0.05,
+    "2. Широкий": 0.10,
+    "3. Обычный": 0.15,
+    "4. Строгий": 0.30,
+    "5. Очень строгий": 0.50,
+}
+search_level = st.sidebar.selectbox(
+    "Точность поиска", list(SEARCH_LEVELS), index=2,
+    help="Широкий поиск допускает больше совпадений. Строгий пропускает только более близкие фрагменты.",
+)
+threshold = SEARCH_LEVELS[search_level]
 top_k = st.sidebar.slider("Показывать фрагментов", 1, 5, 5)
 with st.sidebar.expander("Каталог скиллов"):
     st.json(catalog())
