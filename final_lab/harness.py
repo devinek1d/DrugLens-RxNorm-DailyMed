@@ -75,6 +75,10 @@ def lookup_sources(product):
     return rows
 
 def run(question, index, threshold, top_k, approved=False):
+    # Keep one spelling for scope checks, embeddings and skill scripts.
+    question = re.sub(r"\bdemo(?:[ \t]*[-–—][ \t]*|[ \t]*)([abаб])\b",
+                      lambda match: "Demo" + {"а": "A", "б": "B"}.get(
+                          match[1].lower(), match[1].upper()), question, flags=re.IGNORECASE)
     trace, found, links = [], [], []
     def record(step, tool, args=None, result=None, reason=None):
         trace.append(dict(step=step, tool=tool, arguments=args or {}, result=result, stop_reason=reason))
