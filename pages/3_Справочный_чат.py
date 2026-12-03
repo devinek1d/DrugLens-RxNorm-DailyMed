@@ -53,9 +53,14 @@ for i, (prompt, result) in enumerate(history):
             st.text(result["answer"])
         st.caption(f"Остановка — {result['step']}. {result['reason']}")
         with st.expander("Найденные фрагменты"):
+            if not result["found"]:
+                st.caption("Подходящих фрагментов по этому препарату нет.")
             for item in result["found"]:
                 status = "действующий" if item["active"] else "устаревший"
-                st.text(f"{item['id']} · {item['source']} · версия {item['version']} · {status} · {item['score']:.3f}")
+                score = f" · {item['score']:.3f}" if item["score"] is not None else ""
+                st.text(f"{item['id']} · {item['source']} · версия {item['version']} · {status}{score}")
+                if item.get("url"):
+                    st.link_button("Открыть источник фрагмента", item["url"])
                 st.text(item["text"])
         for link in result["links"]:
             st.link_button(link["title"], link["url"])
