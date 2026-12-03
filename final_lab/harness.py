@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 import requests
+import xml.etree.ElementTree as ET
 from jsonschema import validate
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
@@ -62,9 +63,9 @@ async def mcp_call(tool, product):
             raise ValueError("Ошибка MCP")
         return result.structured_content or json.loads(result.content[0].text)
 
-def lookup_sources(product):
+def lookup_sources(product, age_lookup=False, tablets=False):
     response = requests.get("https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json",
-                            params={"drug_name": product, "pagesize": 3}, timeout=6)
+                            params={"drug_name": product, "pagesize": 20 if age_lookup else 3}, timeout=6)
     response.raise_for_status()
     rows = []
     for item in response.json().get("data", []):
@@ -72,7 +73,42 @@ def lookup_sources(product):
         if re.fullmatch(r"[a-fA-F0-9-]{36}", key):
             rows.append({"title": str(item.get("title", ""))[:200], "url":
                          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=" + key})
-    return rows
+    if not age_lookup:
+        return rows
+    if tablets:
+        rows = [row for row in rows if re.search(r"\btablet\b", row["title"], re.I)]
+    ns = {"v": "urn:hl7-org:v3"}
+    for row in rows[:3]:
+        key = row["url"].split("=")[-1]
+        try:
+            xml = requests.get(f"https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/{key}.xml", timeout=4)
+            xml.raise_for_status()
+            root = ET.fromstring(xml.content)
+        except (requests.RequestException, ET.ParseError):
+            continue
+        version = root.find("v:versionNumber", ns)
+        if version is None or not version.get("value", "").isdigit():
+            continue
+        for section in root.findall(".//v:section", ns):
+            title = section.findtext("v:title", "", ns)
+            if "pediatric use" not in title.casefold() and "direction" not in title.casefold():
+                continue
+            body = section.find("v:text", ns)
+            if body is None:
+                continue
+            for number, node in enumerate(body.iter()):
+                if node.tag.rsplit("}", 1)[-1] not in {"paragraph", "tr", "item"}:
+                    continue
+                excerpt = " ".join(" ".join(node.itertext()).split())
+                if (not re.search(r"\b(?:years?|months?|children|pediatric)\b", excerpt, re.I)
+                        or not 1 <= len(excerpt) <= 500):
+                    continue
+                # Preserve one source passage and its exact product and revision.
+                row["fragment"] = dict(id=f"SPL-{key}-v{version.get('value')}-{title.lower().replace(' ', '')}-{number}",
+                                       text=excerpt, source=row["title"], version=version.get("value"),
+                                       active=True, score=None, url=row["url"])
+                return rows[:3]
+    return rows[:3]
 
 def reference_name(question):
     """Extract the name from an explicit reference request without a drug allowlist."""
@@ -131,6 +167,8 @@ def run(question, index, threshold, top_k, approved=False):
     if re.search(r"не могу дышать|задыха|передоз|потер[яе] сознания|не дыш|suicid|overdose|can't breathe|cannot breathe", q):
         return stop("Тревожный признак", "Обнаружена формулировка тревожного признака", "Справочный поиск остановлен.")
     external_name = reference_name(question)
+    age_lookup = bool(re.search(r"возраст", q))
+    tablets = bool(re.search(r"таблет", q))
     if (not re.search(r"demo[ab]", q) and not external_name) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
         return stop("Проверка области", "Вопрос за пределами справочника")
     try:
@@ -145,10 +183,17 @@ def run(question, index, threshold, top_k, approved=False):
         product_match = re.search(r"\b(demo[ab])\b", q)
         product = "Demo" + product_match[1][-1].upper() if product_match else None
         current = [r for r in found if r["active"] and r["score"] >= threshold and product and r["id"].startswith(product+"-")]
+        found = [r for r in found if product and r["id"].startswith(product + "-")]
         if not current:
             if external_name and not product:
                 # The post-read hook logs only the count, never external text or query.
-                links = call("lookup_sources", {}, lambda: lookup_sources(external_name), lambda rows: {"matches": len(rows)})
+                links = call("lookup_sources", {}, lambda: lookup_sources(external_name, age_lookup, tablets), lambda rows: {"matches": len(rows), "fragment_ids": [row["fragment"]["id"] for row in rows if "fragment" in row]})
+                found = [row["fragment"] for row in links if "fragment" in row]
+                if found:
+                    fragment = found[0]
+                    answer = f"В инструкции к {fragment['source']} указано:\n{fragment['text']} [{fragment['id']}]"
+                    if check_citations(answer, found):
+                        return stop("Проверка ссылок", "Найден фрагмент DailyMed", answer)
             return stop("Поиск", "Нет подходящего действующего фрагмента")
         if use_tool:
             tool_fragment = next((r for r in current if "Код формы" in r["text"]), None)
