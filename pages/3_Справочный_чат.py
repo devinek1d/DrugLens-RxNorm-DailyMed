@@ -43,12 +43,16 @@ if question:
 if "final_pending" in st.session_state:
     if st.button("Разрешить поиск в DailyMed"):
         saved_question, saved_threshold, saved_top_k = st.session_state.pop("final_pending")
-        history.append((saved_question, run(saved_question, index(), saved_threshold, saved_top_k, approved=True)))
+        resumed = run(saved_question, index(), saved_threshold, saved_top_k, approved=True)
+        history[-1] = (saved_question, resumed)
+        st.rerun()
 
 for i, (prompt, result) in enumerate(history):
     with st.chat_message("user"):
         st.text(prompt)
     with st.chat_message("assistant"):
+        if result["pending"]:
+            st.info("В базе нет подходящего фрагмента. Разрешите поиск в DailyMed, чтобы продолжить.")
         if result["answer"]:
             st.text(result["answer"])
         st.caption(f"Остановка — {result['step']}. {result['reason']}")
