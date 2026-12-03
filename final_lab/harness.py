@@ -85,12 +85,19 @@ def reference_name(question):
     )
     if not match:
         match = re.fullmatch(r"(?:какое\s+)?действующее вещество\s+(?:в|у)\s+(.+)", text, re.IGNORECASE)
+    if not match:
+        match = re.fullmatch(
+            r"(?:для какого возраста|с какого возраста|для каких возрастных групп)\s+"
+            r"(?:(?:предназначен[аоы]?|разрешен[аоы]?|разрешён[аоы]?)\s+)?"
+            r"(?:(?:таблетки|таблетка|капсулы|суспензия|препарат)\s+)?(.+)",
+            text, re.IGNORECASE,
+        )
     name = match[1].strip(" «»\"'") if match else text
     # Bare names support the same Latin spelling used on the product search page.
     if not match and not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,39}", name):
         return None
     if re.fullmatch(r"[^\W_][\w .()+/-]{0,79}", name):
-        return name
+        return {"амоксициллин": "amoxicillin", "амоксициллина": "amoxicillin"}.get(name.casefold(), name)
     return None
 
 def run(question, index, threshold, top_k, approved=False):
