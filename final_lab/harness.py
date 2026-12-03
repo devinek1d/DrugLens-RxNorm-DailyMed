@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from jsonschema import validate
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
+from runpy import run_path
 from .model import compose_answer, exact_answer
 from .rag import add_fragments, search, check_citations
 
@@ -17,10 +18,11 @@ ROOT = Path(__file__).parent
 POLICY = json.loads((ROOT / "permissions.json").read_text(encoding="utf-8"))
 SKILLS = {"drug-reference": "normalize.py", "drug-catalog": "product.py"}
 LIMIT = 10
+identify_product = run_path(str(ROOT / "skills" / "drug-catalog" / "scripts" / "product.py"))["identify_product"]
 def schema(**fields):
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
-PRODUCT = {"enum": ["DemoA", "DemoB"]}
+PRODUCT = {"enum": ["Claritin", "Zyrtec"]}
 REGISTRY = {
     "search": schema(top_k={"type": "integer", "minimum": 1, "maximum": 5},
                      threshold={"type": "number", "minimum": -1, "maximum": 1}),
@@ -140,17 +142,13 @@ def reference_name(question):
         )
     name = match[1].strip(" «»\"'") if match else text
     # Bare names support the same Latin spelling used on the product search page.
-    if not match and not re.fullmatch(r"Demo[AB]", name, re.I):
+    if not match and not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,39}", name, re.I):
         return None
     if re.fullmatch(r"[^\W_][\w .()+/-]{0,79}", name):
         return {"амоксициллин": "amoxicillin", "амоксициллина": "amoxicillin"}.get(name.casefold(), name)
     return None
 
 def run(question, index, threshold, top_k, approved=False, resume=None):
-    # Keep one spelling for scope checks, embeddings and skill scripts.
-    question = re.sub(r"\bdemo(?:[ \t]*[-–—][ \t]*|[ \t]*)([abаб])\b",
-                      lambda match: "Demo" + {"а": "A", "б": "B"}.get(
-                          match[1].lower(), match[1].upper()), question, flags=re.IGNORECASE)
     trace, found, links = list(resume["trace"]) if resume else [], [], []
     def get_index():
         return index() if callable(index) else index
@@ -180,8 +178,9 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
         return stop("Тревожный признак", "Обнаружена формулировка тревожного признака", "Справочный поиск остановлен.")
     external_name = reference_name(question)
     age_lookup = bool(re.search(r"возраст", q))
+    product = None if age_lookup else identify_product(question)
     tablets = bool(re.search(r"таблет", q))
-    if (not re.search(r"demo[ab]", q) and not external_name) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
+    if (not product and not external_name) or re.search(r"можно ли|как лечить|дозиров|сколько принимать|назнач|диагноз|совместим|принимать вместе", q):
         return stop("Проверка области", "Вопрос за пределами справочника")
     try:
         use_tool = ("pack_size" if re.search(r"упаков|сколько|количество", q)
@@ -196,8 +195,6 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
         else:
             prepared = question
             found = list(resume["found"])
-        product_match = re.search(r"\b(demo[ab])\b", q)
-        product = "Demo" + product_match[1][-1].upper() if product_match else None
         current = [r for r in found if r["active"] and r["score"] >= threshold and product and r["id"].startswith(product+"-")]
         found = [r for r in found if product and r["id"].startswith(product + "-")]
         if not current:
@@ -228,7 +225,7 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
             value = call(use_tool, {"product": product}, lambda: asyncio.run(mcp_call(use_tool, product)))
             if isinstance(value, dict) and set(value) == {"result"}:
                 value = value["result"]
-            text = f"Единиц в упаковке: {value}." if use_tool == "pack_size" else f"Код: {value['code']}. Строка: {value['row']}."
+            text = f"В выбранном варианте упаковки {product}: {value} таблеток." if use_tool == "pack_size" else f"Код формы RxCUI: {value['code']}. Строка: {value['row']}."
             answer = f"{text} [{tool_fragment['id']}]"
         else:
             candidates = [r for r in current if "Действующее вещество" in r["text"]]
