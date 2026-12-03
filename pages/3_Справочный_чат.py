@@ -1,0 +1,54 @@
+"""Streamlit entry point for the final DrugLens reference chat."""
+import json
+import streamlit as st
+from final_lab.harness import catalog, run
+from final_lab.rag import build_index
+
+st.set_page_config(page_title="DrugLens · Справочный чат", layout="wide")
+st.title("Справочный чат DrugLens")
+st.caption("Учебные карточки DemoA и DemoB. Справочный режим.")
+threshold = st.sidebar.slider("Минимальное косинусное сходство", -1.0, 1.0, 0.15, 0.05)
+top_k = st.sidebar.slider("Показывать фрагментов", 1, 5, 5)
+with st.sidebar.expander("Каталог скиллов"):
+    st.json(catalog())
+
+@st.cache_resource
+def index():
+    return build_index()
+
+history = st.session_state.setdefault("final_history", [])
+question = st.chat_input("Например, сколько таблеток в упаковке DemoA?")
+if question:
+    st.session_state.pop("final_pending", None)
+    with st.spinner("Поиск по базе"):
+        try:
+            result = run(question, index(), threshold, top_k)
+            history.append((question, result))
+            if result["pending"]:
+                st.session_state["final_pending"] = (question, threshold, top_k)
+        except Exception:
+            st.error("Векторный индекс недоступен. Проверьте загрузку модели эмбеддингов.")
+
+if "final_pending" in st.session_state:
+    if st.button("Разрешить поиск в DailyMed"):
+        saved_question, saved_threshold, saved_top_k = st.session_state.pop("final_pending")
+        history.append((saved_question, run(saved_question, index(), saved_threshold, saved_top_k, approved=True)))
+
+for i, (prompt, result) in enumerate(history):
+    with st.chat_message("user"):
+        st.text(prompt)
+    with st.chat_message("assistant"):
+        if result["answer"]:
+            st.text(result["answer"])
+        st.caption(f"Остановка — {result['step']}. {result['reason']}")
+        with st.expander("Найденные фрагменты"):
+            for item in result["found"]:
+                status = "действующий" if item["active"] else "устаревший"
+                st.text(f"{item['id']} · {item['source']} · версия {item['version']} · {status} · {item['score']:.3f}")
+                st.text(item["text"])
+        for link in result["links"]:
+            st.link_button(link["title"], link["url"])
+        with st.expander("Трасса JSONL"):
+            trace = "\n".join(json.dumps(row, ensure_ascii=False) for row in result["trace"])
+            st.code(trace, language="json")
+            st.download_button("Скачать JSONL", trace, "trace.jsonl", key=f"trace_{i}")
