@@ -30,13 +30,16 @@ def add_fragments(index, fragments):
     encoder, collection = index
     collection.upsert(ids=[f["id"] for f in fragments],
                       documents=[f["text"] for f in fragments],
-                      metadatas=[{k: f[k] for k in ("source", "version", "active", "url")} for f in fragments],
+                      metadatas=[{**{k: f[k] for k in ("source", "version", "active", "url")},
+                                  "fragment_id": f["id"]} for f in fragments],
                       embeddings=encoder.encode([f["text"] for f in fragments]).tolist())
 
 def search(index, question, top_k, fragment_ids=None):
     encoder, collection = index
+    filters = {"where": {"fragment_id": {"$in": fragment_ids}}} if fragment_ids else {}
+    count = len(fragment_ids) if fragment_ids else collection.count()
     result = collection.query(query_embeddings=encoder.encode([question]).tolist(),
-                              n_results=min(top_k, collection.count()), ids=fragment_ids)
+                              n_results=min(top_k, count), **filters)
     return [dict(id=i, text=t, score=1-d, **m) for i,t,d,m in
             zip(result["ids"][0], result["documents"][0], result["distances"][0], result["metadatas"][0])]
 
