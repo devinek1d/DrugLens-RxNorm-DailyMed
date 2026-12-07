@@ -251,6 +251,13 @@ def run(question, index, threshold, top_k, approved=False, resume=None):
                         answer = exact_answer(candidates[0])
                         if check_citations(answer, found):
                             return stop("Проверка ссылок", "Найден фрагмент DailyMed", answer)
+            if links:
+                if fragments:
+                    return stop("Поиск", "Фрагмент инструкции не прошёл порог сходства",
+                                "Инструкция найдена, но подходящая выдержка не прошла проверку. Ссылки ниже.")
+                message = ("Инструкции найдены, но в проверенных разделах не обнаружено подходящих сведений о возрасте."
+                           if age_lookup else "Инструкции найдены, но подходящий фрагмент извлечь не удалось.")
+                return stop("Поиск", "В проверенных инструкциях нет подходящего фрагмента", message)
             return stop("Поиск", "Нет подходящего действующего фрагмента")
         if use_tool:
             tool_fragment = next((r for r in current if "Код формы" in r["text"]), None)
