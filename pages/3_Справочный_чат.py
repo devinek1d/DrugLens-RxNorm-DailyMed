@@ -52,6 +52,25 @@ if "final_pending" in st.session_state:
         history[-1] = (saved_question, resumed)
         st.rerun()
 
+with st.sidebar.expander("Трасса всей сессии"):
+    session_trace = "\n".join(
+        json.dumps({"request": request, **row}, ensure_ascii=False)
+        for request, (_, result) in enumerate(history, start=1)
+        for row in result["trace"]
+    )
+    if session_trace:
+        st.caption("Поле request показывает порядковый номер запроса в чате.")
+        st.download_button(
+            "Скачать трассу всей сессии",
+            session_trace + "\n",
+            file_name="session_trace.jsonl",
+            mime="application/x-ndjson",
+            key="download_session_trace",
+        )
+        st.code(session_trace, language="json", height=300)
+    else:
+        st.caption("Трасса появится после первого запроса.")
+
 for i, (prompt, result) in enumerate(history):
     with st.chat_message("user"):
         st.text(prompt)
